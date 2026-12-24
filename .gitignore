@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+obj_*/
+impl/
+*.log
+*.fs
+*.csv
+!tests/demo_replay.csv
+trajectory.txt
+packets.bin
+!tests/packets.bin
+normal.bin
+.DS_Store
+Thumbs.db
+
+rules_packets.bin
+!tests/rules_packets.bin
+
+# Public simulated examples (not personal experiment recordings)
+!examples/rtl_kinship.csv
