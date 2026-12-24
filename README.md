@@ -6,6 +6,14 @@ An experimental artificial-life world running directly in the FPGA fabric of a T
 
 **Desktop app: v1.7.5 · FPGA firmware: v1.7.4 BRAM · wire protocol: !167.** UI wording and help only; reprogramming is not required if the BRAM firmware is running. The application UI is currently in Russian.
 
+## Screenshots
+
+![Live experiment on macOS, with diffusion and predation enabled](docs/screenshots/macos-world.webp)
+
+*Actual v1.7.5 running on a MacBook connected to a Tang Nano 20K. The paused experiment shows 20 living bacteria at step 61.*
+
+[View the complete bilingual screenshot gallery](docs/SCREENSHOTS.md) — experiment setup, population chart, genealogy and genetic lineages.
+
 ## What can be studied?
 
 - A wrapping 256 × 256 world, up to 64 bacteria and 64 combined food/poison slots.
