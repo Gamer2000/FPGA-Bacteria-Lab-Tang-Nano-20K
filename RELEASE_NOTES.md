@@ -14,6 +14,6 @@ The first public release candidate for the Tang Nano 20K (GW2AR-18C). The simula
 - The v1.7.5 UI still needs visual validation on Windows and macOS.
 
 ## Getting started
-Read README.md or README.ru.md. The source project and launchers are included; no prebuilt bitstream is included. An already programmed v1.7.4 BRAM board does not require reflashing for the v1.7.5 application.
+Read README.md or README.ru.md. The source project and launchers are included. A project-owner-supplied [v1.7.4 BRAM bitstream ZIP](firmware/FPGA_Bacteria_Host_v1_7_4_BRAM.zip) is available; see [firmware details](firmware/README.md) for the target, checksum and validation limits. An already programmed v1.7.4 BRAM board does not require reflashing for the v1.7.5 application.
 
 Licensed under MIT. The third-party pySerial wheel retains its own license.

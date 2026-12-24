@@ -49,10 +49,9 @@ A newly prepared world waits at step zero for a Start command. An already runnin
 ## 1. Prepare the board
 
 - Hardware: Sipeed Tang Nano 20K, GW2AR-LV18QN88C8/I7, device GW2AR-18C, 27 MHz clock.
-- Open `FPGA_Bacteria_Host_v1_7_4_BRAM.gprj` in Gowin EDA.
-- Recommended tested historical toolchain: Gowin 1.9.12 (64-bit), build 82029. An older Education build 81398 failed routing in a previous revision.
-- Run All (synthesis and place & route); check the timing report. Load the resulting `.fs` into SRAM using Gowin Programmer.
-- No prebuilt bitstream is included. If the working v1.7.4 BRAM bitstream is already running, do not reprogram just for the v1.7.5 UI update.
+- **Ready-to-program option:** [download the v1.7.4 BRAM bitstream ZIP](firmware/FPGA_Bacteria_Host_v1_7_4_BRAM.zip), extract the `.fs` and load it into SRAM with Gowin Programmer. See [firmware details and SHA-256](firmware/README.md). The file was supplied by the project owner; the device header and archive integrity were checked, but this exact file has not been independently tested on hardware.
+- **Build from source:** open `FPGA_Bacteria_Host_v1_7_4_BRAM.gprj` in Gowin EDA. Recommended tested historical toolchain: Gowin 1.9.12 (64-bit), build 82029. An older Education build 81398 failed routing in a previous revision. Run All (synthesis and place & route); check the timing report. Load the resulting `.fs` into SRAM using Gowin Programmer.
+- If the working v1.7.4 BRAM bitstream is already running, do not reprogram just for the v1.7.5 UI update.
 
 ## 2. Run the application
 
