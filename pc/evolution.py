@@ -1,10 +1,11 @@
 """Read-only evolution metrics from complete snapshots; no simulation or UART."""
+from i18n import tr
 from typing import NamedTuple, Optional
 import colorsys
 
 MUTATION_NAMES=('none','range','turn','threshold')
-MUTATION_LABELS=('Дальность','Поворот','Порог деления')
-MODES=('Генетические линии','Доминирование','Геномы','Мутации при рождении','Устойчивость')
+MUTATION_LABELS=(tr('Дальность'),tr('Поворот'),tr('Порог деления'))
+MODES=(tr('Генетические линии'),tr('Доминирование'),tr('Геномы'),tr('Мутации при рождении'),tr('Устойчивость'))
 MOD_COLORS=('#69b9ff','#eb90ed','#ff8169')
 GENOME_COLORS=('#acb7b1','#66dd98','#79c7ff','#f2ca65','#ff7abb','#bd94ff','#ff9965','#50e2dc')
 
@@ -72,21 +73,19 @@ def top_lineages(samples,limit=5):
 def describe(sample):
     e=sample.evolution
     ids,m,p=leaders(sample)
-    if not sample.alive:dom='Вымирание · доминирование не определено'
-    elif e.lineages is None:dom='Доминирование неизвестно'
+    if not sample.alive:dom=tr('Вымирание · доминирование не определено')
+    elif e.lineages is None:dom=tr('Доминирование неизвестно')
     else:
         names=', '.join('№'+str(i) for i in ids[:5])
-        if len(ids)>5:names+=f' и ещё {len(ids)-5}'
-        dom=f'Лидер'+('ы' if len(ids)>1 else '')+f': {names} · {m}/{sample.alive} ({p:.1f} %)'
+        if len(ids)>5:names+=tr(' и ещё {0}').format(format(len(ids) - 5, ''))
+        dom=tr('Лидер')+(tr('ы') if len(ids)>1 else '')+f': {names} · {m}/{sample.alive} ({p:.1f} %)'
     n=richness(e.lineages);g=richness(e.genomes)
-    return f'Шаг {sample.step} · Живых {sample.alive}/64 · Линий {n if n is not None else "—"} · Геномов {g if g is not None else "—"}\n{dom}'
+    return tr('Шаг {0} · Живых {1}/64 · Линий {2} · Геномов {3}\n{4}').format(format(sample.step, ''), format(sample.alive, ''), format(n if n is not None else '—', ''), format(g if g is not None else '—', ''), format(dom, ''))
 
 def stability(samples):
-    if not samples:return 'Нет снимков'
+    if not samples:return tr('Нет снимков')
     n=len(samples);vals=[s.alive for s in samples]
-    return (f'Наблюдение: шаги {samples[0].step}…{samples[-1].step} · {n} кадров · '
-            f'Живых: мин {min(vals)}, среднее {sum(vals)/n:.1f}, макс {max(vals)}. '
-            'Среднее по кадрам, не по всем шагам; это описание наблюдения, не прогноз.')
+    return (tr('Наблюдение: шаги {0}…{1} · {2} кадров · Живых: мин {3}, среднее {4}, макс {5}. Среднее по кадрам, не по всем шагам; это описание наблюдения, не прогноз.').format(format(samples[0].step, ''), format(samples[-1].step, ''), format(n, ''), format(min(vals), ''), format(sum(vals) / n, '.1f'), format(max(vals), '')))
 
 def count_at(s,kind,i):
     v=getattr(s.evolution,kind)
@@ -102,16 +101,16 @@ def series_for(samples,mode,selected=None):
             def remaining(s):
                 v=s.evolution.lineages
                 return None if v is None else sum(v)-sum(v[i] for i in ids)
-            series.append(('Другие','#aebdb6',remaining))
+            series.append((tr('Другие'),'#aebdb6',remaining))
         return 64,series
     if mode==MODES[1]:
-        return 100,[('Доля лидера, %','#f2ca65',lambda s:leaders(s)[2])]
+        return 100,[(tr('Доля лидера, %'),'#f2ca65',lambda s:leaders(s)[2])]
     if mode==MODES[2]:
         ids=tuple(i for i,v in enumerate(peak_counts(samples,'genomes',8) or []) if v)
         return 64,[(f'{i:03b}',GENOME_COLORS[i],lambda s,i=i:count_at(s,'genomes',i)) for i in ids]
     if mode==MODES[3]:
         return 64,[(label,color,lambda s,i=i:count_at(s,'mutations',i+1)) for i,(label,color) in enumerate(zip(MUTATION_LABELS,MOD_COLORS))]
-    return 64,[('Живые','#65df91',lambda s:s.alive),('Линии','#69b9ff',lambda s:richness(s.evolution.lineages)),('Размер лидера','#f2ca65',lambda s:leaders(s)[1] if s.alive else 0)]
+    return 64,[(tr('Живые'),'#65df91',lambda s:s.alive),(tr('Линии'),'#69b9ff',lambda s:richness(s.evolution.lineages)),(tr('Размер лидера'),'#f2ca65',lambda s:leaders(s)[1] if s.alive else 0)]
 
 def pixel_groups(samples,getter,left,right):
     """Keep extrema and last sample per screen column; never bridge missing data."""
@@ -131,7 +130,7 @@ def table_rows(samples,current,mode,peaks=None):
     if mode==MODES[2]:
         kind,n='genomes',8;label=lambda i:f'{i:03b}'
     elif mode==MODES[3]:
-        kind,n='mutations',4;label=lambda i:('Без мутации',*MUTATION_LABELS)[i]
+        kind,n='mutations',4;label=lambda i:(tr('Без мутации'),*MUTATION_LABELS)[i]
     else:
         kind,n='lineages',64;label=lambda i:f'№{i}'
     peak=peaks if peaks is not None else peak_counts(samples,kind,n)

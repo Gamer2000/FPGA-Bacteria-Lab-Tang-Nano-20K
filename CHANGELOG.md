@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.8.0 — Russian / English localization
+
+- Complete English catalog for the desktop UI, help, charts, diagnostics and CSV playback.
+- Toolbar language selector; selection persists locally. Restart required while disconnected.
+- 5 localization tests (catalog coverage, preference, safe switching, byte-identical UART configuration and CSV).
+- Firmware, protocol and simulation unchanged. Windows Russian/English screenshots supplied; prolonged macOS M1 operation without errors reported by the project owner. Full manual scenario coverage is not claimed.
+
 ## v1.7.5 — UI terminology only
 
 - Rename the original control preset to «Базовый мир» (Basic world).

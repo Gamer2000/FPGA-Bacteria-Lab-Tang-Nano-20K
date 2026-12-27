@@ -4,15 +4,13 @@
 
 An experimental artificial-life world running directly in the FPGA fabric of a Tang Nano 20K. A Python/Tkinter desktop application configures, observes and records the world via USB-UART. The computer does not simulate the live hardware world.
 
-**Desktop app: v1.7.5 · FPGA firmware: v1.7.4 BRAM · wire protocol: !167.** UI wording and help only; reprogramming is not required if the BRAM firmware is running. The application UI is currently in Russian.
+**Desktop app: v1.8.0 · FPGA firmware: v1.7.4 BRAM · wire protocol: !167.** The app now supports Russian and English, including guides, charts and CSV viewer. Firmware and protocol are unchanged. The project owner tested the localized application on Windows and reported prolonged operation on macOS (MacBook M1) without errors.
 
 ## Screenshots
 
-![Live experiment on macOS, with diffusion and predation enabled](docs/screenshots/macos-world.webp)
+![English interface on Windows during v1.8.0 testing](docs/screenshots/windows-world-en.webp)
 
-*Actual v1.7.5 running on a MacBook connected to a Tang Nano 20K. The paused experiment shows 20 living bacteria at step 61.*
-
-[View the complete bilingual screenshot gallery](docs/SCREENSHOTS.md) — experiment setup, population chart, genealogy and genetic lineages.
+[Full Windows and macOS gallery / Скриншоты](docs/SCREENSHOTS.md). Screenshots show actual owner tests (Windows v1.8.0 preview, macOS v1.7.5).
 
 ## What can be studied?
 
@@ -59,7 +57,7 @@ A newly prepared world waits at step zero for a Start command. An already runnin
 - Hardware: Sipeed Tang Nano 20K, GW2AR-LV18QN88C8/I7, device GW2AR-18C, 27 MHz clock.
 - **Ready-to-program option:** [download the v1.7.4 BRAM bitstream ZIP](firmware/FPGA_Bacteria_Host_v1_7_4_BRAM.zip), extract the `.fs` and load it into SRAM with Gowin Programmer. See [firmware details and SHA-256](firmware/README.md). The file was supplied by the project owner; the device header and archive integrity were checked, but this exact file has not been independently tested on hardware.
 - **Build from source:** open `FPGA_Bacteria_Host_v1_7_4_BRAM.gprj` in Gowin EDA. Recommended tested historical toolchain: Gowin 1.9.12 (64-bit), build 82029. An older Education build 81398 failed routing in a previous revision. Run All (synthesis and place & route); check the timing report. Load the resulting `.fs` into SRAM using Gowin Programmer.
-- If the working v1.7.4 BRAM bitstream is already running, do not reprogram just for the v1.7.5 UI update.
+- If the working v1.7.4 BRAM bitstream is already running, do not reprogram just for a desktop UI update.
 
 ## 2. Run the application
 
@@ -70,7 +68,7 @@ Install Python 3 with Tkinter, venv and pip. The bundled pySerial 3.5 wheel enab
 | Windows | Double-click `START.bat` |
 | macOS (including M1) | Run `bash START.command` in Terminal |
 
-The first launch creates a local virtual environment. Select the board's serial port in the application and click **Подключить** (Connect). If there is no reply, check the selected port and firmware version, close other serial tools and read the connection diagnostics.
+The first launch creates a local virtual environment. Select **English** or **Русский** in the top toolbar. Switching language requires restarting the application while disconnected; stop recording/batches and disconnect first. The preference is saved locally. You can also start the app with `FPGA_BACTERIA_LANG=en` or `ru` in the environment. Select the board's serial port and click **Connect / Подключить**. If there is no reply, check the selected port and firmware version, close other serial tools and read the connection diagnostics.
 
 ## 3. Run an experiment
 
@@ -100,7 +98,7 @@ Launch the application and choose **Просмотр CSV…** (View CSV). Open `
 
 ## Status and limitations
 
-The unchanged v1.7.4 BRAM RTL was successfully routed in the user's Gowin 1.9.12 environment. The report showed 11,080 logic resources (54%), 6,810 CLS (66%), four BSRAM blocks and no setup/hold violations at 27 MHz; Fmax 31.302 MHz. Three sampled CSV intervals are consistent with about 2 h 52 min of operation and 103,230 steps. They are not a continuous three-hour recording. Earlier RTL fixtures are checked against the integer reference model. All 60 automated Python regression tests passed for v1.7.5. The Python interface still needs a Windows/macOS visual check. See [checklist](docs/RELEASE_CHECKLIST_RU.md).
+The unchanged v1.7.4 BRAM RTL was successfully routed in the user's Gowin 1.9.12 environment. The report showed 11,080 logic resources (54%), 6,810 CLS (66%), four BSRAM blocks and no setup/hold violations at 27 MHz; Fmax 31.302 MHz. Three sampled CSV intervals are consistent with about 2 h 52 min of operation and 103,230 steps. They are not a continuous three-hour recording. Earlier RTL fixtures are checked against the integer reference model. The 60 original automated Python regression tests and 5 new localization tests passed for the v1.8.0. Tests verify complete English catalog coverage and identical FPGA configuration commands and CSV output in both languages. The project owner supplied Windows screenshots of both languages and reported extended error-free operation on macOS M1. Full manual coverage of every interaction is not claimed. See [checklist](docs/RELEASE_CHECKLIST_RU.md).
 
 This is a discrete toy model, not a simulator of actual biological organisms. Host frames sample the running world; they do not capture every encounter or mutation event. The population ceiling and limited counters constrain long experiments.
 

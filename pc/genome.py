@@ -1,4 +1,5 @@
 """Decode the actual three inherited bits of FPGA firmware 1.6.7."""
+from i18n import tr
 from typing import NamedTuple
 
 class Traits(NamedTuple):
@@ -27,32 +28,32 @@ def extra_cost(dna, flags):
 def summary(dna, flags):
     t = traits_for(dna)
     if t is None:
-        return 'Геном: нет данных'
+        return tr('Геном: нет данных')
     if flags is None:
-        sensor = f'дальность {t.radius} / вычет поля {t.field_offset}'
+        sensor = tr('дальность {0} / вычет поля {1}').format(format(t.radius, ''), format(t.field_offset, ''))
     elif flags&16:
-        sensor = f'поле −{t.field_offset} (минимум 0)'
+        sensor = tr('поле −{0} (минимум 0)').format(format(t.field_offset, ''))
     else:
-        sensor = f'дальность {t.radius}'
+        sensor = tr('дальность {0}').format(format(t.radius, ''))
     h = active_hunter(dna,flags)
-    hunting = ('охота активна' if h else
-               'ген охоты есть, правило выключено' if t.hunt_gene and h is False else
-               'ген охоты есть, правило неизвестно' if t.hunt_gene else 'без гена охоты')
-    return f'Геном {dna:03b}: {sensor}; поворот 1/{t.turn}*; деление E≥{t.threshold}; {hunting}'
+    hunting = (tr('охота активна') if h else
+               tr('ген охоты есть, правило выключено') if t.hunt_gene and h is False else
+               tr('ген охоты есть, правило неизвестно') if t.hunt_gene else tr('без гена охоты'))
+    return tr('Геном {0}: {1}; поворот 1/{2}*; деление E≥{3}; {4}').format(format(dna, '03b'), format(sensor, ''), format(t.turn, ''), format(t.threshold, ''), format(hunting, ''))
 
 def mutation_text(dna, change, generation):
     if generation == 0:
-        return 'Основатель: исходный геном, не новая мутация'
+        return tr('Основатель: исходный геном, не новая мутация')
     if traits_for(dna) is None or change is None or change not in (0,1,2,3):
-        return 'Мутация при рождении: нет данных'
+        return tr('Мутация при рождении: нет данных')
     if not change:
-        return 'При рождении: геном унаследован без изменения'
+        return tr('При рождении: геном унаследован без изменения')
     mask = (0,1,2,4)[change]
     parent = dna ^ mask
-    return f'При рождении: {parent:03b} → {dna:03b} ({("","чувствительность","поворот","деление/охота")[change]})'
+    return tr('При рождении: {0} → {1} ({2})').format(format(parent, '03b'), format(dna, '03b'), format(('', tr('чувствительность'), tr('поворот'), tr('деление/охота'))[change], ''))
 
 def genome_rows():
     for dna in range(8):
         t = traits_for(dna)
         yield (f'{dna:03b}', t.radius, t.field_offset, f'1/{t.turn}', t.threshold,
-               'есть' if t.hunt_gene else 'нет')
+               tr('есть') if t.hunt_gene else tr('нет'))

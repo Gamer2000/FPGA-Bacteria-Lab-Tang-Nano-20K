@@ -1,4 +1,5 @@
 """Host tools. The board remains authoritative for all simulation state."""
+from i18n import tr
 import csv
 import secrets
 from collections import deque
@@ -13,8 +14,8 @@ from evolution import from_world
 from evolution_view import EvolutionWindow
 
 OPTIONS=tuple(name for name,_ in RULES)
-MODES=('Фиксированный','Случайный','Заданный')
-FIELDS=('Seed расстановки','Seed поведения','Пополнение пищи (шаги)','Кризис с шага','Предел шагов','Опытов в серии','Бактерий в начале','Порций пищи в начале','Начальная энергия','Мест для яда','Возврат яда (шаги)')
+MODES=(tr('Фиксированный'),tr('Случайный'),tr('Заданный'))
+FIELDS=(tr('Seed расстановки'),tr('Seed поведения'),tr('Пополнение пищи (шаги)'),tr('Кризис с шага'),tr('Предел шагов'),tr('Опытов в серии'),tr('Бактерий в начале'),tr('Порций пищи в начале'),tr('Начальная энергия'),tr('Мест для яда'),tr('Возврат яда (шаги)'))
 COLORS=('#57dfad','#f4bd50','#69b9ff','#eb90ed','#ff8169')
 DEFAULT=Config(0x12345678,0x87654321,31,2,80,400)
 def counts(w):
@@ -59,11 +60,11 @@ class Lab:
         self.wait_ack=False
         self.target=None
         self.setup_signature=None
-        self.setup_hint=tk.StringVar(value='Подключите плату')
-        self.preset_choice=tk.StringVar(value='Базовый мир')
+        self.setup_hint=tk.StringVar(value=tr('Подключите плату'))
+        self.preset_choice=tk.StringVar(value=tr('Базовый мир'))
         self.research_label=tk.StringVar()
-        self.mode.trace_add('write',lambda *_: self.research_label.set('Исследования… · '+self.mode.get().lower()))
-        self.research_label.set('Исследования… · '+self.mode.get().lower())
+        self.mode.trace_add('write',lambda *_: self.research_label.set(tr('Исследования… · ')+self.mode.get().lower()))
+        self.research_label.set(tr('Исследования… · ')+self.mode.get().lower())
         self.research_start=self.research_stop=None
 
     def preset(self,c):
@@ -91,7 +92,7 @@ class Lab:
     def use_current(self):
         if self.last:
             self.preset(self.last[4].config)
-            self.preset_choice.set(next((name for name,c,_ in PRESETS if c==self.last[4].config),'Свои настройки'))
+            self.preset_choice.set(next((name for name,c,_ in PRESETS if c==self.last[4].config),tr('Свои настройки')))
             self.applied_signature=self.signature()
             self.random_reset=None
 
@@ -105,59 +106,59 @@ class Lab:
             self.dialog.lift()
             return
         d=self.dialog=tk.Toplevel(self.root)
-        d.title('Исследования · FPGA Bacteria Lab')
+        d.title(tr('Исследования · FPGA Bacteria Lab'))
         d.transient(self.root)
         f=ttk.Frame(d,padding=12); f.pack(fill='both',expand=True)
         titlebar=ttk.Frame(f);titlebar.pack(fill='x',pady=(0,8))
-        self.research_help=hint(ttk.Button(titlebar,text='Как пользоваться…',
+        self.research_help=hint(ttk.Button(titlebar,text=tr('Как пользоваться…'),
                                            command=lambda:self.show_usage(1,d)),
-                                'Что означает Seed и в каком порядке проводить исследования.')
+                                tr('Что означает Seed и в каком порядке проводить исследования.'))
         self.research_help.pack(side='right',padx=(8,0))
-        ttk.Label(titlebar,text='Настройка опытов',
+        ttk.Label(titlebar,text=tr('Настройка опытов'),
                   style='Section.TLabel').pack(side='left')
-        seeds=ttk.LabelFrame(f,text='Случайность мира (Seed)',padding=9)
+        seeds=ttk.LabelFrame(f,text=tr('Случайность мира (Seed)'),padding=9)
         seeds.pack(fill='x')
-        ttk.Label(seeds,text='Для одного опыта: выберите Seed → закройте окно → «Подготовить мир» → «Пуск».',
+        ttk.Label(seeds,text=tr('Для одного опыта: выберите Seed → закройте окно → «Подготовить мир» → «Пуск».'),
                   wraplength=480).grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,5))
         seed_desc=(
-            'Всегда одинаковые числа 305419896 / 0.',
-            'Новые числа при подготовке и сбросе после применения режима.',
-            'Повтор по вашим числам; в серии Seed меняется последовательно.',
+            tr('Всегда одинаковые числа 305419896 / 0.'),
+            tr('Новые числа при подготовке и сбросе после применения режима.'),
+            tr('Повтор по вашим числам; в серии Seed меняется последовательно.'),
         )
         for i,(name,desc) in enumerate(zip(MODES,seed_desc),1):
             hint(ttk.Radiobutton(seeds,text=name,variable=self.mode,value=name),desc).grid(row=i,column=0,sticky='w',pady=3)
             ttk.Label(seeds,text=desc,wraplength=310,justify='left').grid(row=i,column=1,sticky='w')
         for i,(label,tip) in enumerate((
-                ('Seed расстановки','Определяет начальное размещение бактерий и пищи.'),
-                ('Seed поведения','Начальное число генератора поворотов и мутаций. 0 продолжает последовательность генератора расстановки.'))):
+                (tr('Seed расстановки'),tr('Определяет начальное размещение бактерий и пищи.')),
+                (tr('Seed поведения'),tr('Начальное число генератора поворотов и мутаций. 0 продолжает последовательность генератора расстановки.')))):
             hint(ttk.Label(seeds,text=label),tip).grid(row=4+i,column=0,sticky='w',pady=4)
-            hint(ttk.Entry(seeds,textvariable=self.values[i],width=18),tip+' Допустимо 0…4294967295.').grid(row=4+i,column=1,sticky='w')
-        hint(ttk.Checkbutton(seeds,text='Сохранять расстановку при смене Seed',variable=self.fixed_map),
-             'В случайном режиме и серии заданных чисел сохраняется начальное расположение объектов. Поведение меняется независимо.').grid(row=6,column=0,columnspan=2,sticky='w',pady=4)
-        hint(ttk.Button(seeds,text='Сгенерировать числа',command=self.new_seed),
-             'Выбрать новые случайные числа с учётом флажка расстановки и заданный режим. Плата не запускается.').grid(row=7,column=0,columnspan=2,sticky='w',pady=(3,0))
-        batch=ttk.LabelFrame(f,text='Серия опытов',padding=9)
+            hint(ttk.Entry(seeds,textvariable=self.values[i],width=18),tip+tr(' Допустимо 0…4294967295.')).grid(row=4+i,column=1,sticky='w')
+        hint(ttk.Checkbutton(seeds,text=tr('Сохранять расстановку при смене Seed'),variable=self.fixed_map),
+             tr('В случайном режиме и серии заданных чисел сохраняется начальное расположение объектов. Поведение меняется независимо.')).grid(row=6,column=0,columnspan=2,sticky='w',pady=4)
+        hint(ttk.Button(seeds,text=tr('Сгенерировать числа'),command=self.new_seed),
+             tr('Выбрать новые случайные числа с учётом флажка расстановки и заданный режим. Плата не запускается.')).grid(row=7,column=0,columnspan=2,sticky='w',pady=(3,0))
+        batch=ttk.LabelFrame(f,text=tr('Серия опытов'),padding=9)
         batch.pack(fill='x',pady=(9,0))
-        ttk.Label(batch,text='Для серии: настройте главный экран → задайте Seed, число опытов и предел → «Запустить серию опытов». Внимание: текущий мир будет заменён. Каждый опыт запускается автоматически; итог сохраняется в CSV.',
+        ttk.Label(batch,text=tr('Для серии: настройте главный экран → задайте Seed, число опытов и предел → «Запустить серию опытов». Внимание: текущий мир будет заменён. Каждый опыт запускается автоматически; итог сохраняется в CSV.'),
                   wraplength=480,justify='left').pack(anchor='w',pady=(0,4))
         for label,var,tip,spin in (
-                ('Количество опытов',self.values[5],'От 1 до 10000 опытов. Программа автоматически создаёт каждый следующий мир.',True),
-                ('Предел шагов',self.values[4],'Тот же параметр, что в главном окне. Для серии укажите положительное число.',False)):
+                (tr('Количество опытов'),self.values[5],tr('От 1 до 10000 опытов. Программа автоматически создаёт каждый следующий мир.'),True),
+                (tr('Предел шагов'),self.values[4],tr('Тот же параметр, что в главном окне. Для серии укажите положительное число.'),False)):
             row=ttk.Frame(batch);row.pack(fill='x',pady=3)
             hint(ttk.Label(row,text=label),tip).pack(side='left')
             item=ttk.Spinbox(row,from_=1,to=10000,textvariable=var,width=11) if spin else ttk.Entry(row,textvariable=var,width=11)
             hint(item,tip).pack(side='right')
         row=ttk.Frame(batch);row.pack(fill='x',pady=(5,0))
-        self.research_start=hint(ttk.Button(row,text='Запустить серию опытов',command=lambda:self.launch(True)),
-                                'Автоматически провести несколько опытов. Текущий мир будет заменён. В CSV сохраняется одна строка на завершённый опыт.')
+        self.research_start=hint(ttk.Button(row,text=tr('Запустить серию опытов'),command=lambda:self.launch(True)),
+                                tr('Автоматически провести несколько опытов. Текущий мир будет заменён. В CSV сохраняется одна строка на завершённый опыт.'))
         self.research_start.pack(side='left',fill='x',expand=True)
-        self.research_stop=hint(ttk.Button(row,text='Стоп серии',command=self.cancel),
-                               'Не создавать следующие миры. Текущий запущенный мир продолжает работу; для остановки нажмите «Пауза» в главном окне.')
+        self.research_stop=hint(ttk.Button(row,text=tr('Стоп серии'),command=self.cancel),
+                               tr('Не создавать следующие миры. Текущий запущенный мир продолжает работу; для остановки нажмите «Пауза» в главном окне.'))
         self.research_stop.pack(side='left',fill='x',expand=True,padx=(5,0))
         ttk.Label(batch,textvariable=self.series,wraplength=480).pack(anchor='w',pady=(3,0))
-        ttk.Label(f,text='Закрытие окна не останавливает серию. Seed применяется при следующей подготовке или запуске новой серии.',
+        ttk.Label(f,text=tr('Закрытие окна не останавливает серию. Seed применяется при следующей подготовке или запуске новой серии.'),
                   wraplength=480,justify='left').pack(anchor='w',pady=(6,4))
-        ttk.Button(f,text='Закрыть',command=d.destroy).pack(anchor='e')
+        ttk.Button(f,text=tr('Закрыть'),command=d.destroy).pack(anchor='e')
         self.update_research_controls(bool(self.link and self.link.ready and self.last and
                                            not self.link.queued and not self.wait_ack and not self.await_world))
 
@@ -174,23 +175,23 @@ class Lab:
         pc,pp=[int(v.get().strip(),10) for v in self.values[9:11]]
         cfg=Config(a,b,sum(1<<i for i,v in enumerate(self.options) if v.get()),p,k,l,n,f,e,HUNT_MODES.index(self.hunt_choice.get()),POISON_MODES.index(self.poison_choice.get()),pc,pp)
         if not cfg.valid():
-            raise ValueError('Бактерий: 1…64, порций: 0…64, энергия: 1…255. Пополнение: 0…255, кризис: 0…65535, Seed и предел: 0…4294967295. Мест для яда: 0…64, возврат: 1…255.')
+            raise ValueError(tr('Бактерий: 1…64, порций: 0…64, энергия: 1…255. Пополнение: 0…255, кризис: 0…65535, Seed и предел: 0…4294967295. Мест для яда: 0…64, возврат: 1…255.'))
         return cfg,mode
 
     def launch(self,many=False):
         if not self.link or not self.link.ready or self.link.queued or self.batch or self.wait_ack or self.await_world:
-            messagebox.showwarning('Опыт','Подключите FPGA с совместимым протоколом !167 и дождитесь завершения команды или остановите серию.',parent=self.root)
+            messagebox.showwarning(tr('Опыт'),tr('Подключите FPGA с совместимым протоколом !167 и дождитесь завершения команды или остановите серию.'),parent=self.root)
             return
         try:
             cfg,mode=self.draft_config()
             n=int(self.values[5].get().strip()) if many else 1
             if many and (not 1<=n<=10000 or not cfg.limit):
-                raise ValueError('Для серии укажите 1…10000 опытов и ненулевой предел шагов.')
+                raise ValueError(tr('Для серии укажите 1…10000 опытов и ненулевой предел шагов.'))
             runs=iter(configs(cfg,n,mode,self.fixed_map.get()))
             if many:
                 path=self.path('series')
                 if not path:return
-                if self.file and Path(self.file.name).resolve()==Path(path).resolve(): raise ValueError('Выберите отдельный файл для серии.')
+                if self.file and Path(self.file.name).resolve()==Path(path).resolve(): raise ValueError(tr('Выберите отдельный файл для серии.'))
                 out=open(path,'w',encoding='utf-8-sig',newline='')
                 self.batch=out
                 self.summary=csv.writer(out)
@@ -202,24 +203,24 @@ class Lab:
             if many:self.update_research_controls(False)
         except (ValueError,OSError) as exc:
             self.cancel()
-            messagebox.showerror('Параметры',str(exc),parent=self.root)
+            messagebox.showerror(tr('Параметры'),str(exc),parent=self.root)
 
     def start_config(self,cfg):
-        if not self.link or not self.link.control(cfg.command()):raise ValueError('Порт занят')
+        if not self.link or not self.link.control(cfg.command()):raise ValueError(tr('Порт занят'))
         self.target=cfg
         self.wait_ack=True
         self.await_world=True
         self.setup_signature=self.series_signature if self.batch else self.signature()
-        self.setup_hint.set('Передаю параметры. Мир будет остановлен на шаге 0.')
+        self.setup_hint.set(tr('Передаю параметры. Мир будет остановлен на шаге 0.'))
         if self.batch:
             self.number+=1
-            self.series.set(f'Серия {self.number}/{self.amount}')
-        else:self.series.set('Настройка…')
+            self.series.set(tr('Серия {0}/{1}').format(format(self.number, ''), format(self.amount, '')))
+        else:self.series.set(tr('Настройка…'))
 
     def cancel(self,done=False):
         if self.batch:
             out,self.batch=self.batch,None
-            self.series.set('Серия завершена' if done else 'Серия остановлена')
+            self.series.set(tr('Серия завершена') if done else tr('Серия остановлена'))
             out.close()
             # If a series is stopped before G, do not launch the prepared world.
             if self.await_world or (self.link and self.link.queued==b'G'):
@@ -230,15 +231,15 @@ class Lab:
         self.await_world=False
         if step!=0 or run or w.config!=self.target:
             self.cancel()
-            self.setup_hint.set('Мир не подтверждён. Нажмите «Подготовить мир» ещё раз.')
+            self.setup_hint.set(tr('Мир не подтверждён. Нажмите «Подготовить мир» ещё раз.'))
             self.applied_signature=None
             return
         self.applied_signature=self.setup_signature
-        self.setup_hint.set('Готово: шаг 0. Теперь можно нажать «Пуск».')
+        self.setup_hint.set(tr('Готово: шаг 0. Теперь можно нажать «Пуск».'))
         if self.batch:
             if not self.link.control(b'G'):
                 self.cancel()
-                self.setup_hint.set('Пуск серии не отправлен')
+                self.setup_hint.set(tr('Пуск серии не отправлен'))
 
     def clear_history(self):
         self.session+=1
@@ -262,7 +263,7 @@ class Lab:
         if self.batch and not self.wait_ack and not self.await_world:
             if cfg!=self.target:
                 self.cancel()
-                self.series.set('Параметры изменены')
+                self.series.set(tr('Параметры изменены'))
             elif step>=cfg.limit or not data[0]:
                 self.summary.writerow([self.number,*cfg,step,*data,w.births,w.peak,w.kills,w.toxins,w.meals,self.observed_peak])
                 self.batch.flush()
@@ -279,7 +280,7 @@ class Lab:
     def evolution_source(self):
         samples=list(self.evolution_history)
         key=(self.session,len(samples),samples[0].step if samples else None,samples[-1].step if samples else None)
-        return samples,len(samples)-1,'Текущий опыт · до 1500 последних полученных кадров',key
+        return samples,len(samples)-1,tr('Текущий опыт · до 1500 последних полученных кадров'),key
 
     def evolution(self):
         view=self.evolution_window
@@ -290,14 +291,14 @@ class Lab:
         if self.viewer and self.viewer.winfo_exists():
             self.viewer.lift();return
         d=self.viewer=tk.Toplevel(self.root)
-        d.title('Графики текущего опыта')
+        d.title(tr('Графики текущего опыта'))
         d.geometry('790x490')
         panel=ttk.Frame(d,padding=10);panel.pack(fill='both',expand=True)
-        self.graph_kind=tk.StringVar(value='Популяция')
-        selector=ttk.Combobox(panel,values=('Популяция','Обычные и хищники','Ресурсы','Гены','Причины гибели'),
+        self.graph_kind=tk.StringVar(value=tr('Популяция'))
+        selector=ttk.Combobox(panel,values=(tr('Популяция'),tr('Обычные и хищники'),tr('Ресурсы'),tr('Гены'),tr('Причины гибели')),
                               textvariable=self.graph_kind,state='readonly',width=24)
         selector.pack(anchor='w')
-        ttk.Button(panel,text='Гены…',command=self.show_genomes).pack(anchor='w',pady=(3,0))
+        ttk.Button(panel,text=tr('Гены…'),command=self.show_genomes).pack(anchor='w',pady=(3,0))
         selector.bind('<<ComboboxSelected>>',lambda _:self.render_analysis())
         self.graph=tk.Canvas(panel,bg='#10201e',highlightthickness=0,height=300)
         self.graph.pack(fill='both',expand=True,pady=8)
@@ -310,28 +311,28 @@ class Lab:
         if not self.viewer or not self.viewer.winfo_exists():return
         g=self.graph;g.delete('all')
         if not self.last or not self.history:
-            self.caption.set('Ожидание снимка');return
+            self.caption.set(tr('Ожидание снимка'));return
         w=self.last[4]
         kind=self.graph_kind.get()
-        if kind=='Причины гибели':
+        if kind==tr('Причины гибели'):
             records=self.death_history
-            columns=(('Все',1,'#e1e9e7'),('Голод*',2,'#f4bd50'),('Отравление',3,'#ff746f'),('Охота',4,'#ff81be'))
-        elif kind=='Обычные и хищники':
+            columns=((tr('Все'),1,'#e1e9e7'),(tr('Голод*'),2,'#f4bd50'),(tr('Отравление'),3,'#ff746f'),(tr('Охота'),4,'#ff81be'))
+        elif kind==tr('Обычные и хищники'):
             records=self.history
-            columns=(('Обычные',6,'#65df91'),('Хищники',7,'#ff72ba'))
-        elif kind=='Ресурсы':
+            columns=((tr('Обычные'),6,'#65df91'),(tr('Хищники'),7,'#ff72ba'))
+        elif kind==tr('Ресурсы'):
             records=self.history
-            columns=(('Пища',2,'#e7b64c'),('Яд',8,'#ff555e'),('Останки',9,'#bac1ba'))
-        elif kind=='Гены':
+            columns=((tr('Пища'),2,'#e7b64c'),(tr('Яд'),8,'#ff555e'),(tr('Останки'),9,'#bac1ba'))
+        elif kind==tr('Гены'):
             records=self.history
-            columns=(('G0=1 · Чувств.',3,COLORS[2]),('G1=1 · Поворот',4,COLORS[3]),('G2=1 · Деление/охота',5,COLORS[4]))
+            columns=((tr('G0=1 · Чувств.'),3,COLORS[2]),(tr('G1=1 · Поворот'),4,COLORS[3]),(tr('G2=1 · Деление/охота'),5,COLORS[4]))
         else:
             records=self.history
-            columns=(('Живые',1,COLORS[0]),('Пища',2,COLORS[1]))
+            columns=((tr('Живые'),1,COLORS[0]),(tr('Пища'),2,COLORS[1]))
         left,right=records[0][0],records[-1][0]
         width=max(100,g.winfo_width()-65);height=max(80,g.winfo_height()-66)
         top=32;bottom=top+height
-        ymax=64 if kind!='Причины гибели' else max(4,4*((max((v for r in records for v in r[1:] if v is not None),default=0)+3)//4))
+        ymax=64 if kind!=tr('Причины гибели') else max(4,4*((max((v for r in records for v in r[1:] if v is not None),default=0)+3)//4))
         for n in range(5):
             y=bottom-n*height/4
             g.create_line(42,y,width+42,y,fill='#304744')
@@ -349,33 +350,30 @@ class Lab:
         g.create_text(width+42,bottom+15,text=elapsed(right),fill='white',anchor='e')
         total,hunger,poison,kills=death_counts(w)
         eco=ecology_stats(w); share=predator_share(eco)
-        self.caption.set(f'Обычные {eco.ordinary} · Хищники {eco.hunters}'+(f' ({share:g} % живых)' if share is not None else '')+
-                         f' · Яд остался {eco.poison} · Останки {eco.remains}\n'
-                         f'Погибло {display_number(total)} · Голод* {display_number(hunger)} · Отравление {poison} · Охота {kills} · Останков съедено {w.meals}\n'
-                         f'Пик живых (по снимкам) {self.observed_peak} · Последние 1500 полученных состояний.\n'
-                         '* Голод вычисляется как начальные бактерии + рождения − живые − яд − хищники. Время ≈ шаг/10.'+
-                         ('\nГены: число живых носителей каждого бита=1. Одна особь может входить в несколько кривых.' if kind=='Гены' else ''))
+        self.caption.set(tr('Обычные {0} · Хищники {1}').format(format(eco.ordinary, ''), format(eco.hunters, ''))+(tr(' ({0} % живых)').format(format(share, 'g')) if share is not None else '')+
+                         tr(' · Яд остался {0} · Останки {1}\nПогибло {2} · Голод* {3} · Отравление {4} · Охота {5} · Останков съедено {6}\nПик живых (по снимкам) {7} · Последние 1500 полученных состояний.\n* Голод вычисляется как начальные бактерии + рождения − живые − яд − хищники. Время ≈ шаг/10.').format(format(eco.poison, ''), format(eco.remains, ''), format(display_number(total), ''), format(display_number(hunger), ''), format(poison, ''), format(kills, ''), format(w.meals, ''), format(self.observed_peak, ''))+
+                         (tr('\nГены: число живых носителей каждого бита=1. Одна особь может входить в несколько кривых.') if kind==tr('Гены') else ''))
 
     def genealogy(self):
         if self.tree_window and self.tree_window.winfo_exists():
             self.tree_window.lift();return
-        d=self.tree_window=tk.Toplevel(self.root);d.title('Родословная текущего опыта');d.geometry('780x500')
+        d=self.tree_window=tk.Toplevel(self.root);d.title(tr('Родословная текущего опыта'));d.geometry('780x500')
         panel=ttk.Frame(d,padding=10);panel.pack(fill='both',expand=True)
         self.tree_text=tk.StringVar(value='')
         ttk.Label(panel,textvariable=self.tree_text,wraplength=710,justify='left').pack(anchor='w')
         filters=ttk.Frame(panel);filters.pack(fill='x',pady=5)
-        self.tree_filter=tk.StringVar(value='Замеченные особи' if self.last and not any(c[3] for c in self.last[4].cells) else 'Живые и предки')
-        cb=ttk.Combobox(filters,values=('Живые и предки','Замеченные особи'),textvariable=self.tree_filter,state='readonly',width=21)
+        self.tree_filter=tk.StringVar(value=tr('Замеченные особи') if self.last and not any(c[3] for c in self.last[4].cells) else tr('Живые и предки'))
+        cb=ttk.Combobox(filters,values=(tr('Живые и предки'),tr('Замеченные особи')),textvariable=self.tree_filter,state='readonly',width=21)
         cb.pack(side='left',padx=(0,8))
-        self.tree_founder=tk.StringVar(value='Все линии')
-        cb2=ttk.Combobox(filters,values=('Все линии',*(str(i) for i in range(64))),textvariable=self.tree_founder,state='readonly',width=12)
+        self.tree_founder=tk.StringVar(value=tr('Все линии'))
+        cb2=ttk.Combobox(filters,values=(tr('Все линии'),*(str(i) for i in range(64))),textvariable=self.tree_founder,state='readonly',width=12)
         cb2.pack(side='left')
         self.founder_selector=cb2
         for widget in (cb,cb2):widget.bind('<<ComboboxSelected>>',lambda _:self.render_genealogy())
-        ttk.Label(panel,text='Раскройте ветку. Выбор живой особи выделяет её и сородичей в мире.').pack(anchor='w',pady=4)
+        ttk.Label(panel,text=tr('Раскройте ветку. Выбор живой особи выделяет её и сородичей в мире.')).pack(anchor='w',pady=4)
         tree_frame=ttk.Frame(panel);tree_frame.pack(fill='both',expand=True)
         self.tree=ttk.Treeview(tree_frame,columns=('gen','dna','state'),selectmode='browse')
-        for key,label,width in [('#0','Особь / основатель',295),('gen','Поколение',90),('dna','Геном',85),('state','Состояние',110)]:
+        for key,label,width in [('#0',tr('Особь / основатель'),295),('gen',tr('Поколение'),90),('dna',tr('Геном'),85),('state',tr('Состояние'),110)]:
             self.tree.heading(key,text=label);self.tree.column(key,width=width,minwidth=60)
         scrollbar=ttk.Scrollbar(tree_frame,orient='vertical',command=self.tree.yview)
         scrollbar.pack(side='right',fill='y')
@@ -397,18 +395,18 @@ class Lab:
         tree=self.tree
         if not self.last:
             if tree.get_children():tree.delete(*tree.get_children())
-            self.tree_text.set('Ожидание снимка');self.tree_key=None;return
+            self.tree_text.set(tr('Ожидание снимка'));self.tree_key=None;return
         w=self.last[4];live={c[9]:c for c in w.cells if c[3]}
-        choices=('Все линии',*(str(i) for i in range(w.config.initial_bacteria)))
+        choices=(tr('Все линии'),*(str(i) for i in range(w.config.initial_bacteria)))
         self.founder_selector.configure(values=choices)
-        if self.tree_founder.get() not in choices:self.tree_founder.set('Все линии')
+        if self.tree_founder.get() not in choices:self.tree_founder.set(tr('Все линии'))
         key=(self.session,len(self.family),tuple(sorted(live)),self.tree_filter.get(),self.tree_founder.get())
         if self.tree_key==key:return
         self.tree_key=key
         founder=self.tree_founder.get()
-        visible=lambda uid: founder=='Все линии' or self.family[uid][1]==int(founder)
+        visible=lambda uid: founder==tr('Все линии') or self.family[uid][1]==int(founder)
         # Limit the number of starting nodes for even a very long experiment.
-        if self.tree_filter.get()=='Замеченные особи':
+        if self.tree_filter.get()==tr('Замеченные особи'):
             candidates=sorted((uid for uid in self.family if visible(uid)))[-400:]
         else:
             candidates=[uid for uid in live if uid in self.family and visible(uid)]
@@ -418,10 +416,10 @@ class Lab:
         prev_selection=tree.selection()
         opened={i for i in tree.get_children() if tree.item(i,'open')}
         if tree.get_children():tree.delete(*tree.get_children())
-        self.tree_text.set(f'Наблюдалось {len(self.family)} особей · живых {len(live)}. История по полученным снимкам. В режиме замеченных — до 400 последних особей с предками. ? — нет данных.')
+        self.tree_text.set(tr('Наблюдалось {0} особей · живых {1}. История по полученным снимкам. В режиме замеченных — до 400 последних особей с предками. ? — нет данных.').format(format(len(self.family), ''), format(len(live), '')))
         for root in range(self.last[4].config.initial_bacteria):
-            if founder!='Все линии' and root!=int(founder):continue
-            tree.insert('','end',iid=f'root:{root}',text=f'Основатель {root} · замечено {seen_counts[root]} · живых {alive_counts[root]}',
+            if founder!=tr('Все линии') and root!=int(founder):continue
+            tree.insert('','end',iid=f'root:{root}',text=tr('Основатель {0} · замечено {1} · живых {2}').format(format(root, ''), format(seen_counts[root], ''), format(alive_counts[root], '')),
                         open=(f'root:{root}' in opened or bool(alive_counts[root])))
         # UID increases at division, so a known parent can always be inserted first.
         for uid,node in sorted(known.items()):
@@ -429,10 +427,10 @@ class Lab:
                 # A missing parent's founder is determined by the known descendant.
                 descendant=next((v for v in known.values() if v and v[0]==uid),None)
                 root=descendant[1] if descendant else 0
-                tree.insert(f'root:{root}','end',iid=f'cell:{uid}',text=f'UID {uid} ?',values=('?','?','Нет данных'),open=True)
+                tree.insert(f'root:{root}','end',iid=f'cell:{uid}',text=f'UID {uid} ?',values=('?','?',tr('Нет данных')),open=True)
                 continue
             parent,root,gen,dna=node
             par=f'cell:{parent}' if tree.exists(f'cell:{parent}') else f'root:{root}'
             tree.insert(par,'end',iid=f'cell:{uid}',text=f'UID {uid}',
-                        values=(gen,f'{dna:03b}','Живая' if uid in live else 'Не жива'),open=True)
+                        values=(gen,f'{dna:03b}',tr('Живая') if uid in live else tr('Не жива')),open=True)
         if prev_selection and tree.exists(prev_selection[0]):tree.selection_set(prev_selection[0])

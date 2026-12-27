@@ -1,19 +1,14 @@
-# FPGA Bacteria Lab v1.7.5
+# FPGA Bacteria Lab v1.8.0 — Russian and English
 
-The first public release candidate for the Tang Nano 20K (GW2AR-18C). The simulation runs autonomously in Verilog on the FPGA. The Python/Tkinter application communicates via UART and provides configuration, visualization, experiment recording and CSV playback.
+Desktop localization release. The v1.7.4 BRAM FPGA project, prebuilt firmware and !167 protocol are unchanged. Existing boards running compatible firmware do not need reprogramming.
 
-## Features
-- Up to 64 bacteria, food, poison, carrion, predation, inherited three-bit genomes, mutations, founder lineages and diffusion.
-- Reproducible initial conditions, automatic experiment batches, live charts and genealogy.
-- Windows and macOS launchers with bundled pySerial wheel.
-- BRAM-based genealogy, field and snapshot memory; updated UI vocabulary and help.
+- Russian and English desktop interface, rule guides, gene reference, charts, diagnostics and CSV viewer.
+- Select a language in the toolbar; stop recording/batches and disconnect before switching. The desktop app restarts and remembers the selection.
+- 65 automated tests passed (60 regression and 5 localization tests). UART configuration and CSV output remain identical across languages.
+- Windows screenshots demonstrate both languages; the project owner reported prolonged error-free operation on macOS M1. Full manual coverage of all scenarios is not claimed.
+- Start with START.bat on Windows or START.command on macOS. See README and the screenshot gallery.
+- MIT license. Chinese localization is deferred.
 
-## Validation
-- Gowin 1.9.12: successful placement, routing and bitstream generation for v1.7.4 BRAM. Logic 11,080/20,736, CLS 6,810/10,368, BSRAM 4/46. At 27 MHz, no setup or hold violations were reported; calculated post-route Fmax 31.302 MHz. Clock-routing and expression-width warnings remain documented.
-- 60 automated Python regression tests passed for v1.7.5. The RTL is unchanged from v1.7.4 BRAM. Three sampled CSV recordings are consistent with about 2 h 52 min of operation and 103,230 steps; this is not a continuous full-duration log.
-- The v1.7.5 UI still needs visual validation on Windows and macOS.
+## Русский
 
-## Getting started
-Read README.md or README.ru.md. The source project and launchers are included. A project-owner-supplied [v1.7.4 BRAM bitstream ZIP](firmware/FPGA_Bacteria_Host_v1_7_4_BRAM.zip) is available; see [firmware details](firmware/README.md) for the target, checksum and validation limits. An already programmed v1.7.4 BRAM board does not require reflashing for the v1.7.5 application.
-
-Licensed under MIT. The third-party pySerial wheel retains its own license.
+Версия v1.8.0 добавляет английский язык наряду с русским; переведены подсказки, справочник генов, графики и смотрелка CSV. Язык сохраняется после перезапуска. Перед переключением остановите запись и серию опытов, отключитесь от платы. Прошивка v1.7.4 BRAM и формат обмена не изменены; повторно прошивать работающую плату не нужно. Пройдены 65 автоматических тестов. Автор проверил оба языка на Windows и сообщил о длительной работе без ошибок на MacBook M1. Полная ручная проверка всех сценариев не заявляется.

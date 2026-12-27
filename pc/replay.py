@@ -1,4 +1,5 @@
 """Offline CSV playback. No UART, FPGA writes, or model recomputation."""
+from i18n import tr
 import csv
 import math
 import os
@@ -82,7 +83,7 @@ def split_row(raw):
 def bounded_int(value, lo, hi, label):
     n = int(value)
     if not lo <= n <= hi:
-        raise ValueError(f'Некорректное значение {label}: {n}')
+        raise ValueError(tr('Некорректное значение {0}: {1}').format(format(label, ''), format(n, '')))
     return n
 
 
@@ -99,10 +100,10 @@ class RecordedLog:
             self.size = os.fstat(f.fileno()).st_size
             header = f.readline(MAX_LINE + 1)
             if len(header)>MAX_LINE:
-                raise ValueError('Слишком длинный заголовок CSV.')
+                raise ValueError(tr('Слишком длинный заголовок CSV.'))
             names = next(csv.reader([header.decode('utf-8-sig').strip()]))
             if len(set(names)) != len(names) or not set(REQUIRED).issubset(names):
-                raise ValueError('Нужен снимок snapshot_*.csv или журнал universe_*.csv FPGA Bacteria Lab. Итоги series_*.csv не содержат координат.')
+                raise ValueError(tr('Нужен снимок snapshot_*.csv или журнал universe_*.csv FPGA Bacteria Lab. Итоги series_*.csv не содержат координат.'))
             self.columns = {name:i for i,name in enumerate(names)}
             self.width = len(names)
             c=self.columns
@@ -122,12 +123,12 @@ class RecordedLog:
                     for i in range(FRAME_ROWS):
                         line=f.readline(min(MAX_LINE+1,self.size-f.tell()))
                         if not line:
-                            raise ValueError('неполный кадр')
+                            raise ValueError(tr('неполный кадр'))
                         if len(line)>MAX_LINE:
-                            raise ValueError('слишком длинная строка')
+                            raise ValueError(tr('слишком длинная строка'))
                         row=split_row(line)
                         if len(row)!=self.width:
-                            raise ValueError('неполная или повреждённая строка')
+                            raise ValueError(tr('неполная или повреждённая строка'))
                         k=tuple(row[j] for j in key_indices)
                         if i==0:
                             key=k
@@ -142,13 +143,13 @@ class RecordedLog:
                             kills=optional('kills',0xffffffff)
                             toxins=optional('poisoned',0xffffffff)
                         elif k!=key:
-                            raise ValueError('нарушена граница кадра')
+                            raise ValueError(tr('нарушена граница кадра'))
                         if int(row[c['id']]) != i%64:
-                            raise ValueError('нарушен порядок объектов')
+                            raise ValueError(tr('нарушен порядок объектов'))
                         active=bounded_int(row[c['active']],0,1,'active')
                         typ=row[c['type']]
                         if i<64:
-                            if typ!=b'bacteria':raise ValueError('ожидалась бактерия')
+                            if typ!=b'bacteria':raise ValueError(tr('ожидалась бактерия'))
                             alive+=active
                             if active:
                                 dna=bounded_int(row[c['genes']],0,255,'genes') if 'genes' in c and row[c['genes']] else None
@@ -161,13 +162,13 @@ class RecordedLog:
                                 remains+=bounded_int(row[c['remains']],0,1,'remains')
                             else:remains_known=False
                         else:
-                            if typ not in (b'food',b'poison'):raise ValueError('ожидалась пища или яд')
+                            if typ not in (b'food',b'poison'):raise ValueError(tr('ожидалась пища или яд'))
                             food+=active*(typ==b'food')
                             poison+=active*(typ==b'poison')
                         bounded_int(row[c['x']],0,255,'x')
                         bounded_int(row[c['y']],0,255,'y')
                 except (ValueError,UnicodeError,csv.Error,IndexError) as exc:
-                    self.warning=f'Чтение остановлено после {len(self.frames)} полных кадров: {exc}.'
+                    self.warning=tr('Чтение остановлено после {0} полных кадров: {1}.').format(format(len(self.frames), ''), format(exc, ''))
                     break
                 ordinary,hunters=population_split(alive,carriers if genes_known else None,flags)
                 ecology=Ecology(ordinary,hunters,poison,remains if remains_known else None)
@@ -178,7 +179,7 @@ class RecordedLog:
                 if progress and len(self.frames)%128==0:
                     progress(f.tell()/max(1,self.size),len(self.frames))
         if not self.frames:
-            raise ValueError(self.warning or 'В файле нет полных кадров.')
+            raise ValueError(self.warning or tr('В файле нет полных кадров.'))
         if progress:progress(1,len(self.frames))
 
     def read(self,index):
@@ -189,7 +190,7 @@ class RecordedLog:
             raw=f.read(info.end-info.offset)
         rows=[split_row(line) for line in raw.splitlines()]
         if len(rows)!=FRAME_ROWS or any(len(r)!=self.width or tuple(r[j] for j in self.key_indices)!=info.key for r in rows):
-            raise ValueError('Файл изменился после загрузки. Откройте его заново.')
+            raise ValueError(tr('Файл изменился после загрузки. Откройте его заново.'))
         def get(r,name,default=None):
             return r[c[name]].decode('utf-8') if name in c and r[c[name]] else default
         def num(r,name,lo=0,hi=0xffffffff,default=None):
@@ -200,19 +201,19 @@ class RecordedLog:
             x=num(r,'x',0,255);y=num(r,'y',0,255)
             active=bool(num(r,'active',0,1))
             if num(r,'id',0,63)!=i%64:
-                raise ValueError('Файл изменился: неверный ID объекта.')
+                raise ValueError(tr('Файл изменился: неверный ID объекта.'))
             if i<64:
-                if get(r,'type')!='bacteria':raise ValueError('Неверный тип объекта.')
+                if get(r,'type')!='bacteria':raise ValueError(tr('Неверный тип объекта.'))
                 cells.append(Cell(i,x,y,active,num(r,'energy',0,255,0),num(r,'generation',default=0),
                                   num(r,'signal',0,255),num(r,'genes',0,255),num(r,'uid',0,65535),
                                   num(r,'parent_uid',0,65535),num(r,'founder',0,63),
                                   bool(num(r,'remains',0,1,0)),get(r,'mutation')))
             else:
                 typ=get(r,'type')
-                if typ not in ('food','poison'):raise ValueError('Неверный тип объекта.')
+                if typ not in ('food','poison'):raise ValueError(tr('Неверный тип объекта.'))
                 food.append(Food(x,y,active,typ=='poison'))
         if info.alive!=sum(b.active for b in cells) or info.food!=sum(p.active and not p.toxic for p in food):
-            raise ValueError('Файл изменился после загрузки. Откройте его заново.')
+            raise ValueError(tr('Файл изменился после загрузки. Откройте его заново.'))
         settings={k:num(rows[0],k) for k in ('layout','behavior','flags','period','crisis','limit',
                                                'initial_bacteria','initial_food','initial_energy','hunt_mode','poison_mode','poison_count','poison_period') if k in c}
         counters={k:num(rows[0],k) for k in ('kills','poisoned','recycled') if k in c}
@@ -223,7 +224,7 @@ class RecordedLog:
         eco=Ecology(ordinary,hunters,sum(p.active and p.toxic for p in food),remains)
         deaths=death_breakdown(settings.get('initial_bacteria'),info.births,info.alive,counters.get('kills'),counters.get('poisoned'))
         if info.ecology!=eco or info.deaths!=deaths or info.evolution!=measure((b.founder,b.genes,mutation_code(b.mutation)) for b in active_cells):
-            raise ValueError('Файл изменился после загрузки. Откройте его заново.')
+            raise ValueError(tr('Файл изменился после загрузки. Откройте его заново.'))
         return ReplayFrame(info,cells,food,settings,counters)
 
 
@@ -233,17 +234,17 @@ def elapsed(step):
 
 
 def timeline_series(kind):
-    if kind=='Обычные и хищники':
-        return (('Обычные',COLORS['bacteria'],lambda f:f.ecology.ordinary),
-                ('Хищники',COLORS['hunter'],lambda f:f.ecology.hunters))
-    if kind=='Ресурсы':
-        return (('Пища',COLORS['food'],lambda f:f.food),
-                ('Яд',COLORS['poison'],lambda f:f.ecology.poison),
-                ('Останки',COLORS['remains'],lambda f:f.ecology.remains))
-    if kind=='Причины гибели':
-        return (('Всего','#e1e9e7',lambda f:f.deaths[0]),('Голод*','#f4bd50',lambda f:f.deaths[1]),
-                ('Отравление',COLORS['poison'],lambda f:f.deaths[2]),('Охота',COLORS['hunter'],lambda f:f.deaths[3]))
-    return (('Живые',COLORS['bacteria'],lambda f:f.alive),('Пища',COLORS['food'],lambda f:f.food))
+    if kind==tr('Обычные и хищники'):
+        return ((tr('Обычные'),COLORS['bacteria'],lambda f:f.ecology.ordinary),
+                (tr('Хищники'),COLORS['hunter'],lambda f:f.ecology.hunters))
+    if kind==tr('Ресурсы'):
+        return ((tr('Пища'),COLORS['food'],lambda f:f.food),
+                (tr('Яд'),COLORS['poison'],lambda f:f.ecology.poison),
+                (tr('Останки'),COLORS['remains'],lambda f:f.ecology.remains))
+    if kind==tr('Причины гибели'):
+        return ((tr('Всего'),'#e1e9e7',lambda f:f.deaths[0]),(tr('Голод*'),'#f4bd50',lambda f:f.deaths[1]),
+                (tr('Отравление'),COLORS['poison'],lambda f:f.deaths[2]),(tr('Охота'),COLORS['hunter'],lambda f:f.deaths[3]))
+    return ((tr('Живые'),COLORS['bacteria'],lambda f:f.alive),(tr('Пища'),COLORS['food'],lambda f:f.food))
 
 def timeline_bins(frames,getter,left,right):
     """Min/max and last value per pixel, without bridging unavailable data or resets."""
@@ -270,7 +271,7 @@ class ReplayWindow:
     """Independent player. The only reference to the host is its Tk root."""
     def __init__(self,root,path=None):
         self.window=d=tk.Toplevel(root)
-        d.title('Просмотр записи · FPGA Bacteria Lab')
+        d.title(tr('Просмотр записи · FPGA Bacteria Lab'))
         d.geometry(f'{min(960,d.winfo_screenwidth()-40)}x{min(700,d.winfo_screenheight()-70)}')
         d.minsize(720,550)
         d.protocol('WM_DELETE_WINDOW',self.close)
@@ -287,26 +288,26 @@ class ReplayWindow:
         self.results=queue.Queue()
         self.token=0
         self.speed=tk.StringVar(value='1×')
-        self.file_label=tk.StringVar(value='Откройте снимок или журнал мира')
-        self.note=tk.StringVar(value='Просмотр без подключения FPGA')
-        self.position=tk.StringVar(value='Кадр 0 / 0')
+        self.file_label=tk.StringVar(value=tr('Откройте снимок или журнал мира'))
+        self.note=tk.StringVar(value=tr('Просмотр без подключения FPGA'))
+        self.position=tk.StringVar(value=tr('Кадр 0 / 0'))
         self.metrics=[tk.StringVar(value='—') for _ in range(5)]
         self.ecology=[tk.StringVar(value='—') for _ in ECO_LABELS]
         self.deaths=tk.StringVar(value=death_text((None,)*4))
-        self.timeline_mode=tk.StringVar(value='Популяция')
+        self.timeline_mode=tk.StringVar(value=tr('Популяция'))
         self.chart_left=29
-        self.detail=tk.StringVar(value='Щёлкните по живой бактерии на карте.')
+        self.detail=tk.StringVar(value=tr('Щёлкните по живой бактерии на карте.'))
         self.settings=tk.StringVar(value='')
         self.counts=tk.StringVar(value='')
         panel=ttk.Frame(d,padding=10)
         panel.pack(fill='both',expand=True)
         bar=ttk.Frame(panel);bar.pack(fill='x',pady=(0,8))
-        ttk.Button(bar,text='Открыть CSV…',command=self.open_file).pack(side='left')
+        ttk.Button(bar,text=tr('Открыть CSV…'),command=self.open_file).pack(side='left')
         ttk.Label(bar,textvariable=self.file_label).pack(side='left',padx=9,fill='x',expand=True)
-        ttk.Button(bar,text='Закрыть',command=self.close).pack(side='right')
-        ttk.Button(bar,text='Эволюция…',command=self.evolution).pack(side='right',padx=5)
+        ttk.Button(bar,text=tr('Закрыть'),command=self.close).pack(side='right')
+        ttk.Button(bar,text=tr('Эволюция…'),command=self.evolution).pack(side='right',padx=5)
         stats=ttk.Frame(panel);stats.pack(fill='x',pady=(0,8))
-        for i,(label,value) in enumerate(zip(('Живые / 64','Пища','Рождения','Поколение','Время мира ≈'),self.metrics)):
+        for i,(label,value) in enumerate(zip((tr('Живые / 64'),tr('Пища'),tr('Рождения'),tr('Поколение'),tr('Время мира ≈')),self.metrics)):
             stats.columnconfigure(i,weight=1,uniform='rmetric')
             item=ttk.Frame(stats,relief='ridge',padding=(7,4));item.grid(row=0,column=i,sticky='ew',padx=2)
             ttk.Label(item,text=label).pack(anchor='w')
@@ -336,11 +337,11 @@ class ReplayWindow:
         side_canvas.bind('<Configure>',lambda e:side_canvas.itemconfigure(sid,width=e.width))
         ttk.Label(side,textvariable=self.position,font=('TkDefaultFont',11,'bold'),wraplength=230).pack(anchor='w')
         ttk.Separator(side).pack(fill='x',pady=6)
-        ttk.Label(side,text='Выбранная бактерия',font=('TkDefaultFont',10,'bold')).pack(anchor='w')
-        ttk.Button(side,text='Гены…',command=self.show_genomes).pack(fill='x',pady=(2,0))
+        ttk.Label(side,text=tr('Выбранная бактерия'),font=('TkDefaultFont',10,'bold')).pack(anchor='w')
+        ttk.Button(side,text=tr('Гены…'),command=self.show_genomes).pack(fill='x',pady=(2,0))
         ttk.Label(side,textvariable=self.detail,wraplength=230,justify='left').pack(anchor='w',pady=(3,8))
         ttk.Separator(side).pack(fill='x',pady=5)
-        ttk.Label(side,text='Параметры записи',font=('TkDefaultFont',10,'bold')).pack(anchor='w')
+        ttk.Label(side,text=tr('Параметры записи'),font=('TkDefaultFont',10,'bold')).pack(anchor='w')
         ttk.Label(side,textvariable=self.settings,wraplength=230,justify='left').pack(anchor='w',pady=(3,5))
         ttk.Label(side,textvariable=self.counts,wraplength=230,justify='left').pack(anchor='w')
         mapbox=ttk.Frame(middle);mapbox.pack(side='left',fill='both',expand=True)
@@ -350,7 +351,7 @@ class ReplayWindow:
         self.highlight_selector=HighlightSelector(mapbox,self.set_highlight)
         self.highlight_selector.pack(side='bottom',fill='x',pady=(3,0))
         legend=ttk.Frame(mapbox);legend.pack(side='bottom',fill='x',pady=(4,0))
-        for key,label in (('bacteria','Бактерия'),('food','Пища'),('poison','Яд'),('hunter','Хищник'),('remains','Останки')):
+        for key,label in (('bacteria',tr('Бактерия')),('food',tr('Пища')),('poison',tr('Яд')),('hunter',tr('Хищник')),('remains',tr('Останки'))):
             mark=tk.Canvas(legend,width=12,height=12,highlightthickness=0,bg=BACKGROUND)
             if key=='remains':mark.create_text(6,6,text='×',fill=COLORS[key])
             else:mark.create_oval(2,2,10,10,fill=COLORS[key],outline='')
@@ -359,13 +360,13 @@ class ReplayWindow:
         # Timeline only displays actually stored populations, not invented frames.
         bottom=ttk.Frame(panel);bottom.pack(side='bottom',fill='x')
         graphbar=ttk.Frame(bottom);graphbar.pack(fill='x',pady=(4,0))
-        ttk.Label(graphbar,text='График записи').pack(side='left',padx=(0,6))
+        ttk.Label(graphbar,text=tr('График записи')).pack(side='left',padx=(0,6))
         self.timeline_selector=ttk.Combobox(graphbar,textvariable=self.timeline_mode,
-                             values=('Популяция','Обычные и хищники','Ресурсы','Причины гибели'),
+                             values=(tr('Популяция'),tr('Обычные и хищники'),tr('Ресурсы'),tr('Причины гибели')),
                              width=23,state='readonly')
         self.timeline_selector.pack(side='left')
         self.timeline_selector.bind('<<ComboboxSelected>>',lambda _:self.draw_timeline())
-        ttk.Label(graphbar,text='По сохранённым кадрам').pack(side='right')
+        ttk.Label(graphbar,text=tr('По сохранённым кадрам')).pack(side='right')
         self.chart=tk.Canvas(bottom,height=78,bg=BACKGROUND,highlightthickness=0)
         self.chart.pack(fill='x',pady=(8,0))
         self.chart.bind('<Configure>',lambda _:self.draw_timeline())
@@ -373,14 +374,14 @@ class ReplayWindow:
         self.slider=ttk.Scale(bottom,from_=0,to=1,command=self.slider_changed)
         self.slider.pack(fill='x',pady=(3,4))
         controls=ttk.Frame(bottom);controls.pack(fill='x')
-        self.first=ttk.Button(controls,text='В начало',command=lambda:self.seek(0,True))
-        self.prev=ttk.Button(controls,text='Назад',command=lambda:self.seek(self.index-1,True))
-        self.play=ttk.Button(controls,text='Воспроизвести',command=self.toggle)
-        self.next=ttk.Button(controls,text='Вперёд',command=lambda:self.seek(self.index+1,True))
-        self.last=ttk.Button(controls,text='В конец',command=lambda:self.seek(len(self.log.frames)-1,True) if self.log else None)
+        self.first=ttk.Button(controls,text=tr('В начало'),command=lambda:self.seek(0,True))
+        self.prev=ttk.Button(controls,text=tr('Назад'),command=lambda:self.seek(self.index-1,True))
+        self.play=ttk.Button(controls,text=tr('Воспроизвести'),command=self.toggle)
+        self.next=ttk.Button(controls,text=tr('Вперёд'),command=lambda:self.seek(self.index+1,True))
+        self.last=ttk.Button(controls,text=tr('В конец'),command=lambda:self.seek(len(self.log.frames)-1,True) if self.log else None)
         for btn in (self.first,self.prev,self.play,self.next,self.last):
             btn.pack(side='left',padx=(0,4))
-        ttk.Label(controls,text='Скорость').pack(side='left',padx=(8,4))
+        ttk.Label(controls,text=tr('Скорость')).pack(side='left',padx=(8,4))
         ttk.Combobox(controls,textvariable=self.speed,values=('0.25×','0.5×','1×','2×','4×','8×'),
                      width=6,state='readonly').pack(side='left')
         note=ttk.Label(bottom,textvariable=self.note,wraplength=890,justify='left')
@@ -393,8 +394,8 @@ class ReplayWindow:
         if path:self.load(path)
 
     def open_file(self):
-        path=filedialog.askopenfilename(parent=self.window,title='Открыть запись мира',
-                                       filetypes=[('CSV','*.csv'),('Все файлы','*')])
+        path=filedialog.askopenfilename(parent=self.window,title=tr('Открыть запись мира'),
+                                       filetypes=[('CSV','*.csv'),(tr('Все файлы'),'*')])
         if path:self.load(path)
 
     def load(self,path):
@@ -405,7 +406,7 @@ class ReplayWindow:
         stop=self.cancel_event=threading.Event()
         self.loading=True
         self.file_label.set(Path(path).name)
-        self.note.set('Индексирую запись…')
+        self.note.set(tr('Индексирую запись…'))
         self.update_buttons()
         out=self.results
         def worker():
@@ -425,17 +426,17 @@ class ReplayWindow:
             except queue.Empty:break
             if token!=self.token:continue
             if kind=='progress':
-                done,n=value;self.note.set(f'Индексирую запись… {done:.0%}, кадров {n}')
+                done,n=value;self.note.set(tr('Индексирую запись… {0}, кадров {1}').format(format(done, '.0%'), format(n, '')))
             elif kind=='error':
                 self.loading=False
-                self.file_label.set(self.log.path.name if self.log else 'Файл не открыт')
-                self.note.set('Не удалось открыть: '+value)
+                self.file_label.set(self.log.path.name if self.log else tr('Файл не открыт'))
+                self.note.set(tr('Не удалось открыть: ')+value)
                 self.update_buttons()
             elif kind=='done':
                 self.log=value;self.loading=False;self.current=None;self.selected=None;self.index=0
                 self.slider.configure(from_=0,to=max(1,len(value.frames)-1))
                 self.seek(0);self.draw_timeline()
-                self.note.set(value.warning or f'Открыто {len(value.frames)} кадров. Поле сигнала не записано в CSV; карта показывает сохранённые объекты.')
+                self.note.set(value.warning or tr('Открыто {0} кадров. Поле сигнала не записано в CSV; карта показывает сохранённые объекты.').format(format(len(value.frames), '')))
         if self.loading:self.poll_job=self.window.after(30,self.poll_worker)
 
     def update_buttons(self):
@@ -446,7 +447,7 @@ class ReplayWindow:
                               (self.play,ok and n>1)):
             button.configure(state='normal' if active else 'disabled')
         self.slider.state(['!disabled'] if ok and n>1 else ['disabled'])
-        self.play.configure(text='Пауза' if self.playing else 'Воспроизвести')
+        self.play.configure(text=tr('Пауза') if self.playing else tr('Воспроизвести'))
 
     def seek(self,index,pause=False):
         if self.loading or not self.log:return
@@ -456,7 +457,7 @@ class ReplayWindow:
             self.update_buttons();return
         try:frame=self.log.read(index)
         except (OSError,ValueError,UnicodeError,csv.Error,IndexError) as exc:
-            self.pause();self.note.set('Ошибка кадра: '+str(exc));return
+            self.pause();self.note.set(tr('Ошибка кадра: ')+str(exc));return
         if self.current and (frame.info.session!=self.current.info.session or frame.info.step<self.current.info.step and frame.info.session=='—'):
             self.selected=None
         self.current=frame;self.index=index
@@ -469,29 +470,29 @@ class ReplayWindow:
         for var,v in zip(self.ecology,i.ecology):
             var.set(display_number(v))
         self.deaths.set(death_text(i.deaths))
-        self.position.set(f'Кадр записи {index+1} / {len(self.log.frames)}\nШаг {i.step} · опыт {i.session}')
+        self.position.set(tr('Кадр записи {0} / {1}\nШаг {2} · опыт {3}').format(format(index + 1, ''), format(len(self.log.frames), ''), format(i.step, ''), format(i.session, '')))
         s=frame.settings
-        labels=['Цена способностей','Яд','Останки','Хищничество','Диффузия']
-        rules='Правила: '+(', '.join(v for j,v in enumerate(labels) if (s.get('flags') or 0)&(1<<j)) or 'нет') if 'flags' in s else 'Правила не записаны'
+        labels=[tr('Цена способностей'),tr('Яд'),tr('Останки'),tr('Хищничество'),tr('Диффузия')]
+        rules=tr('Правила: ')+(', '.join(v for j,v in enumerate(labels) if (s.get('flags') or 0)&(1<<j)) or tr('нет')) if 'flags' in s else tr('Правила не записаны')
         self.settings.set('\n'.join([
-            f'Начало: {s["initial_bacteria"]} бак. · {s["initial_food"]} порц. · E={s["initial_energy"]}' if all(k in s for k in ('initial_bacteria','initial_food','initial_energy')) else 'Начальные условия не записаны',
-            f'Seed: {s["layout"]} / {s["behavior"]}' if 'layout' in s and 'behavior' in s else 'Seed не записаны',
-            f'Пополнение: {s["period"] or "выкл."} · кризис: {s["crisis"] or "нет"} · предел: {s["limit"] or "нет"}' if all(k in s for k in ('period','crisis','limit')) else '',
+            tr('Начало: {0} бак. · {1} порц. · E={2}').format(format(s['initial_bacteria'], ''), format(s['initial_food'], ''), format(s['initial_energy'], '')) if all(k in s for k in ('initial_bacteria','initial_food','initial_energy')) else tr('Начальные условия не записаны'),
+            f'Seed: {s["layout"]} / {s["behavior"]}' if 'layout' in s and 'behavior' in s else tr('Seed не записаны'),
+            tr('Пополнение: {0} · кризис: {1} · предел: {2}').format(format(s['period'] or tr('выкл.'), ''), format(s['crisis'] or tr('нет'), ''), format(s['limit'] or tr('нет'), '')) if all(k in s for k in ('period','crisis','limit')) else '',
             rules,
-            'Охота: '+(HUNT_MODES[s['hunt_mode']] if s.get('hunt_mode') in range(4) else 'режим не записан') if (s.get('flags') or 0)&8 else '',
-            'Яд: '+(POISON_MODES[s['poison_mode']] + f' · мест {s.get("poison_count","—")}' + (f' · возврат {s.get("poison_period","—")} шаг.' if s['poison_mode']==1 else '') if s.get('poison_mode') in range(3) else 'режим не записан') if (s.get('flags') or 0)&2 else '']))
+            tr('Охота: ')+(HUNT_MODES[s['hunt_mode']] if s.get('hunt_mode') in range(4) else tr('режим не записан')) if (s.get('flags') or 0)&8 else '',
+            tr('Яд: ')+(POISON_MODES[s['poison_mode']] + tr(' · мест {0}').format(format(s.get('poison_count', '—'), '')) + (tr(' · возврат {0} шаг.').format(format(s.get('poison_period', '—'), '')) if s['poison_mode']==1 else '') if s.get('poison_mode') in range(3) else tr('режим не записан')) if (s.get('flags') or 0)&2 else '']))
         counter=frame.counters
-        self.counts.set('Останков съедено: '+display_number(counter.get('recycled'))+
-                        '\n* Голод — расчёт по счётчикам. «—» — данные отсутствуют или не согласуются.')
+        self.counts.set(tr('Останков съедено: ')+display_number(counter.get('recycled'))+
+                        tr('\n* Голод — расчёт по счётчикам. «—» — данные отсутствуют или не согласуются.'))
         self.draw();self.draw_timeline(cursor_only=True);self.update_buttons()
         if self.evolution_window and self.evolution_window.window.winfo_exists():self.evolution_window.refresh()
 
     def evolution_source(self):
-        if not self.log or self.current is None:return [],-1,'Нет записи',None
+        if not self.log or self.current is None:return [],-1,tr('Нет записи'),None
         starts=self.log.segment_starts
         n=bisect_right(starts,self.index)-1;start=starts[n]
         end=starts[n+1] if n+1<len(starts) else len(self.log.frames)
-        return self.log.frames[start:end],self.index-start,f'Запись · опыт {self.current.info.session} · часть {n+1}/{len(starts)}', (id(self.log),start,end)
+        return self.log.frames[start:end],self.index-start,tr('Запись · опыт {0} · часть {1}/{2}').format(format(self.current.info.session, ''), format(n + 1, ''), format(len(starts), '')), (id(self.log),start,end)
 
     def show_genomes(self):
         f=self.current
@@ -563,7 +564,7 @@ class ReplayWindow:
         if side<2:return
         c.create_rectangle(ox,oy,ox+side,oy+side,outline='#41645b',fill=BACKGROUND)
         if not self.current:
-            c.create_text(ox+side/2,oy+side/2,text='Откройте запись CSV',fill='#e8f3f0')
+            c.create_text(ox+side/2,oy+side/2,text=tr('Откройте запись CSV'),fill='#e8f3f0')
             return
         f=self.current
         def point(x,y):return ox+(x+.5)*side/256,oy+(y+.5)*side/256
@@ -594,19 +595,19 @@ class ReplayWindow:
             # Repaint selection on top of any outer rings.
             x,y=point(b.x,b.y)
             c.create_oval(x-9,y-9,x+9,y+9,outline='#fff',width=2)
-            idtext=f'UID {b.uid}' if self.cell_key(b)[0]=='uid' else f'Ячейка {b.slot} (не уникальная особь)'
-            self.detail.set(f'{idtext} · поколение {b.generation}\nЭнергия {b.energy}/255 · X {b.x}, Y {b.y}\n'+
-                            (f'Сигнал: {b.signal}\n' if b.signal is not None else '')+
+            idtext=f'UID {b.uid}' if self.cell_key(b)[0]=='uid' else tr('Ячейка {0} (не уникальная особь)').format(format(b.slot, ''))
+            self.detail.set(tr('{0} · поколение {1}\nЭнергия {2}/255 · X {3}, Y {4}\n').format(format(idtext, ''), format(b.generation, ''), format(b.energy, ''), format(b.x, ''), format(b.y, ''))+
+                            (tr('Сигнал: {0}\n').format(format(b.signal, '')) if b.signal is not None else '')+
                             genome_summary(b.genes,f.settings.get('flags'))+'\n'+
                             mutation_text(b.genes,mutation_code(b.mutation),b.generation)+'\n'+
-                            (f'Родитель: {b.parent}\n' if b.parent is not None and b.parent!=65535 else '')+
+                            (tr('Родитель: {0}\n').format(format(b.parent, '')) if b.parent is not None and b.parent!=65535 else '')+
                             lineage_detail(b.founder,(c.founder for c in f.cells if c.active),f.settings.get('flags'),f.settings.get('hunt_mode'))+
                             ('\n'+genome_group_detail(b.genes,((c.founder,c.genes) for c in f.cells if c.active)) if self.highlight_mode==GENOME else ''))
         elif self.selected:
-            self.detail.set('Выбранная особь отсутствует в этом кадре. Выберите другую.')
+            self.detail.set(tr('Выбранная особь отсутствует в этом кадре. Выберите другую.'))
         else:
-            self.detail.set('Выберите бактерию; режим «Выделять» задаёт группу.\nЖивых линий: '+display_number(lineage_population(b.founder for b in f.cells if b.active)))
-        if not f.info.alive:c.create_text(ox+side/2,oy+side/2,text='В этом кадре все бактерии погибли',fill='#e8f3f0')
+            self.detail.set(tr('Выберите бактерию; режим «Выделять» задаёт группу.\nЖивых линий: ')+display_number(lineage_population(b.founder for b in f.cells if b.active)))
+        if not f.info.alive:c.create_text(ox+side/2,oy+side/2,text=tr('В этом кадре все бактерии погибли'),fill='#e8f3f0')
 
     def draw_timeline(self,cursor_only=False):
         c=self.chart
@@ -615,12 +616,12 @@ class ReplayWindow:
         if not cursor_only or not c.find_withtag('timeline'):
             c.delete('all')
             if not self.log:
-                c.create_text(8,9,text='Нет записи',anchor='nw',fill='#dceee6',tags='timeline')
+                c.create_text(8,9,text=tr('Нет записи'),anchor='nw',fill='#dceee6',tags='timeline')
                 return
             frames=self.log.frames; n=len(frames);left=29;right=width-9;top=23;bottom=height-6
             kind=self.timeline_mode.get()
             series=timeline_series(kind)
-            ymax=64 if kind!='Причины гибели' else max(4,4*((max((v for f in frames for v in f.deaths if v is not None),default=0)+3)//4))
+            ymax=64 if kind!=tr('Причины гибели') else max(4,4*((max((v for f in frames for v in f.deaths if v is not None),default=0)+3)//4))
             c.create_text(2,top,text=str(ymax),anchor='nw',fill='#a9bcb5',font=('TkDefaultFont',8),tags='timeline')
             c.create_text(2,bottom,text='0',anchor='sw',fill='#a9bcb5',font=('TkDefaultFont',8),tags='timeline')
             if ymax>=1000:
@@ -647,7 +648,7 @@ class ReplayWindow:
                     points.extend((x,bottom-last*(bottom-top)/ymax))
                     previous=segment
                 flush()
-            if not visible:c.create_text((left+right)/2,(top+bottom)/2,text='Нет сохранённых данных для этого графика',fill='#dceee6',tags='timeline')
+            if not visible:c.create_text((left+right)/2,(top+bottom)/2,text=tr('Нет сохранённых данных для этого графика'),fill='#dceee6',tags='timeline')
         c.delete('cursor')
         if self.log:
             left=self.chart_left

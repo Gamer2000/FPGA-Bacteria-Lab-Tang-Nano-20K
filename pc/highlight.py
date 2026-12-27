@@ -1,12 +1,13 @@
 """Read-only group highlighting, shared by live view and offline replay."""
+from i18n import tr
 import tkinter as tk
 from tkinter import ttk
 
 from presentation import KIN_COLOR, related, draw_kin_ring
 
-LINEAGE = 'По линии'
-GENOME = 'По геному'
-INDIVIDUAL = 'Только особь'
+LINEAGE = tr('По линии')
+GENOME = tr('По геному')
+INDIVIDUAL = tr('Только особь')
 MODES = (LINEAGE, GENOME, INDIVIDUAL)
 GENOME_COLOR = '#87b4ff'
 
@@ -26,15 +27,15 @@ def draw_group_ring(canvas, x, y, mode):
 def genome_group_detail(dna, individuals):
     """Individuals is an iterable of (founder, genome) for living organisms."""
     if dna is None:
-        return 'Геном неизвестен — группа не выделена.'
+        return tr('Геном неизвестен — группа не выделена.')
     data = list(individuals)
     matched = [founder for founder, gene in data if gene == dna]
     count = len(matched)
     unknown_genome = any(gene is None for _,gene in data)
     unknown_founder = any(founder is None for founder in matched)
-    text = f'Геном {dna:03b}: {"известно " if unknown_genome else ""}{count} живых (включая выбранную)'
+    text = tr('Геном {0}: {1}{2} живых (включая выбранную)').format(format(dna, '03b'), format(tr('известно ') if unknown_genome else '', ''), format(count, ''))
     if not unknown_genome and not unknown_founder:
-        text += f' · Линий: {len(set(matched))}'
+        text += tr(' · Линий: {0}').format(format(len(set(matched)), ''))
     return text
 
 class HighlightSelector(ttk.Frame):
@@ -43,7 +44,7 @@ class HighlightSelector(ttk.Frame):
         super().__init__(parent)
         self.change=change
         self.mode=tk.StringVar(master=self,value=LINEAGE)
-        ttk.Label(self,text='Выделять:').pack(side='left',padx=(0,4))
+        ttk.Label(self,text=tr('Выделять:')).pack(side='left',padx=(0,4))
         self.select=ttk.Combobox(self,textvariable=self.mode,values=MODES,state='readonly',width=15)
         self.select.pack(side='left')
         self.select.bind('<<ComboboxSelected>>',self.update_mode)
@@ -58,13 +59,13 @@ class HighlightSelector(ttk.Frame):
         self.mark.delete('all')
         if mode==LINEAGE:
             self.mark.create_oval(2,2,13,13,outline=KIN_COLOR,width=2,dash=(3,2))
-            self.caption.configure(text='Сородичи')
+            self.caption.configure(text=tr('Сородичи'))
         elif mode==GENOME:
             self.mark.create_oval(2,2,13,13,outline=GENOME_COLOR,width=2,dash=(5,2))
-            self.caption.configure(text='Тот же геном')
+            self.caption.configure(text=tr('Тот же геном'))
         else:
             self.mark.create_oval(2,2,13,13,outline='#ffffff',width=2)
-            self.caption.configure(text='Только выбранная особь')
+            self.caption.configure(text=tr('Только выбранная особь'))
 
     def update_mode(self,event=None):
         self.update_legend()

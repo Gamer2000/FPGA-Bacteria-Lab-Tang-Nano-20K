@@ -9,9 +9,9 @@ python -m pip install --no-index --find-links=wheels -r requirements.txt
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Use a virtual environment. On macOS, use python3 or the launcher-created .venv/bin/python; on Windows, .venv\Scripts\python.exe. The suite should report 60 tests. It checks simulated UART capture decoding, serial control and recovery, ecological state against a reference, saved CSVs and replay, lineage/evolution metrics. This does not open or inspect actual desktop windows.
+Use a virtual environment. On macOS, use python3 or the launcher-created .venv/bin/python; on Windows, .venv\Scripts\python.exe. The v1.8.0 suite should report 65 tests (60 regression + 5 localization tests). Run with FPGA_BACTERIA_LANG=ru. It checks simulated UART capture decoding, serial control and recovery, ecological state against a reference, saved CSVs and replay, lineage/evolution metrics. This does not open or inspect actual desktop windows.
 
-The v1.7.5 packaging run produced **60 tests, OK**. The unchanged v1.7.4 BRAM RTL has passed Verilator lint and selected RTL tests. The GUI smoke test could not be run in this environment because a display was unavailable. Earlier RTL fixtures are checked against the independent integer reference model. Full Gowin synthesis, P&R, timing and physical board behaviour were not rerun for packaging.
+The v1.8.0 packaging run produced **65 tests, OK**. Localization tests verify English catalog coverage, preferences, safe switching and unchanged UART commands and CSV data. The previous v1.7.5 packaging run produced **60 tests, OK**. The unchanged v1.7.4 BRAM RTL has passed Verilator lint and selected RTL tests. The GUI smoke test could not be run in this environment because a display was unavailable. Earlier RTL fixtures are checked against the independent integer reference model. Full Gowin synthesis, P&R, timing and physical board behaviour were not rerun for packaging.
 
 ### Verify included example data
 

@@ -35,3 +35,26 @@ Observed individuals grouped by founder, including generation, three-bit genome 
 Genetic lineages, observed line sizes and their shares at step 61. This is a short observation, not a long-term result. / Генетические линии, их численность и доли на шаге 61. Это короткое наблюдение, не результат длительного опыта.
 
 ![Genetic lineage evolution chart](screenshots/macos-evolution.webp)
+
+
+## Windows — v1.8.0 localization test / Проверка локализации v1.8.0
+
+Original screenshots supplied by the project owner. The title still says “preview” because these are the actual pre-release test images, not newly generated screenshots. The stable app removes that title suffix; firmware and world mechanics are unchanged.
+
+Оригинальные снимки от автора. В заголовке видно «preview»: это реальные снимки тестовой сборки. В стабильной версии убрана эта пометка; прошивка и правила мира не изменились.
+
+### Russian interface / Русский интерфейс
+
+![Windows Russian interface](screenshots/windows-world-ru.png)
+
+### English interface / Английский интерфейс
+
+![Windows English interface with paused world](screenshots/windows-world-en.webp)
+
+### Evolution / Эволюция
+
+![English evolution chart at step 157](screenshots/windows-evolution-en.webp)
+
+### Genome reference / Справочник генов
+
+![English three-bit genome reference](screenshots/windows-genes-en.png)

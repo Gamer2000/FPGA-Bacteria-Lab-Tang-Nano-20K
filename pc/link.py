@@ -1,4 +1,5 @@
 """One outstanding request on a nonblocking 115200 baud port."""
+from i18n import tr
 import struct
 from functools import reduce
 from operator import xor
@@ -8,7 +9,7 @@ HEADER=b'\xba\x5a'
 PERIOD=0.2
 TIMEOUT=0.8
 SIZE=1320
-NAMES={b'P':'Пауза', b'G':'Пуск', b'R':'Сброс', b'?':'Проверка', b'S':'Снимок', b'K':'Новый опыт'}
+NAMES={b'P':tr('Пауза'), b'G':tr('Пуск'), b'R':tr('Сброс'), b'?':tr('Проверка'), b'S':tr('Снимок'), b'K':tr('Новый опыт')}
 
 class Config(NamedTuple):
     layout:int=0x12345678
@@ -33,7 +34,7 @@ class Config(NamedTuple):
                 0<=self.poison_mode<=2 and 0<=self.poison_count<=64 and 1<=self.poison_period<=255)
 
     def command(self):
-        if not self.valid():raise ValueError('Недопустимые параметры мира')
+        if not self.valid():raise ValueError(tr('Недопустимые параметры мира'))
         raw=struct.pack('>IIBBHIBBBBBBB',*self)
         return b'K'+(raw+bytes([reduce(xor,raw)])).hex().upper().encode()+b'\n'
 
@@ -79,7 +80,7 @@ class Link:
         self.marker_tail = b''
         self.tx = 0
         self.last_ack = '—'
-        self.note = 'Проверяю версию FPGA…'
+        self.note = tr('Проверяю версию FPGA…')
 
     def control(self, cmd):
         if cmd not in (b'P', b'G', b'R', b'?') and not (cmd.startswith(b'K') and len(cmd)==50):
@@ -92,7 +93,7 @@ class Link:
     def _send(self, cmd, now):
         self.buf.clear()
         if self.port.write(cmd) != len(cmd):
-            raise OSError('Команда не отправлена')
+            raise OSError(tr('Команда не отправлена'))
         self.tx += 1
         cmd = cmd[:1]
         self.pending = cmd
@@ -100,7 +101,7 @@ class Link:
         if cmd == b'S':
             self.next_poll = now + PERIOD
         elif cmd != b'?':
-            self.last_ack = NAMES[cmd] + ' — ожидание'
+            self.last_ack = NAMES[cmd] + tr(' — ожидание')
 
     def _read_frame(self):
         while True:
@@ -139,7 +140,7 @@ class Link:
             if frame is not None:
                 self.good += 1
                 self.last_good = now
-                self.note = 'Связь есть'
+                self.note = tr('Связь есть')
                 self.pending = None
                 event = cmd, frame
         elif cmd:
@@ -147,7 +148,7 @@ class Link:
             if token in self.buf:
                 self.ready = True
                 self.pending = None
-                self.note = 'FPGA отвечает (протокол !167)'
+                self.note = tr('FPGA отвечает (протокол !167)')
                 if cmd != b'?' or self.last_ack == '—':
                     self.last_ack = NAMES[cmd] + ' ✓'
                 self.buf.clear()
@@ -157,10 +158,10 @@ class Link:
         if self.pending and now >= self.deadline:
             self.timeouts += 1
             self.ready = False
-            self.note = ('Нет ответа на ' + cmd.decode() +
-                         (' • проверьте порт и версию 1.6.7' if cmd == b'?' else ' • проверяю связь'))
+            self.note = (tr('Нет ответа на ') + cmd.decode() +
+                         (tr(' • проверьте порт и версию 1.6.7') if cmd == b'?' else tr(' • проверяю связь')))
             if cmd not in (b'S', b'?'):
-                self.last_ack = NAMES[cmd] + ' — нет подтверждения'
+                self.last_ack = NAMES[cmd] + tr(' — нет подтверждения')
             self.pending = None
             self.buf.clear()
             self.probe_at = now + (0.25 if cmd == b'?' else 0)

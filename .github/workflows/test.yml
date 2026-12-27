@@ -15,4 +15,6 @@ jobs:
           /usr/bin/python3 -m venv .venv
           .venv/bin/python -m pip install --no-index --find-links=wheels -r requirements.txt
       - name: Run regression tests
+        env:
+          FPGA_BACTERIA_LANG: ru
         run: .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v
